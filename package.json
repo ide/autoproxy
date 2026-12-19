@@ -3,8 +3,13 @@
   "version": "1.0.1",
   "description": "A higher-order decorator to automatically proxy properties from the original function to the decorated one",
   "main": "autoproxy.js",
+  "types": "autoproxy.d.ts",
+  "files": [
+    "autoproxy.js",
+    "autoproxy.d.ts"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",

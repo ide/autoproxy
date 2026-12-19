@@ -2,8 +2,8 @@
 
 function autoproxy(decorator) {
   return function(target) {
-    var decoratedTarget = decorator(target);
-    if (decoratedTarget !== target) {
+    const decoratedTarget = decorator.apply(this, arguments);
+    if (decoratedTarget !== target && isObject(decoratedTarget) && isObject(target)) {
       proxyProperties(decoratedTarget, target);
       proxyProperties(decoratedTarget.prototype, target.prototype);
     }
@@ -12,24 +12,45 @@ function autoproxy(decorator) {
 }
 
 function proxyProperties(target, source) {
-  var propertyNames = Object.getOwnPropertyNames(source);
-  propertyNames.forEach(function(name) {
-    if (name in target) {
-      return;
+  if (!isObject(target) || !isObject(source) || target === source || !Object.isExtensible(target)) {
+    return;
+  }
+
+  for (const key of Reflect.ownKeys(source)) {
+    if (key in target) {
+      continue;
     }
 
-    var descriptor = Object.getOwnPropertyDescriptor(source, name);
-    Object.defineProperty(target, name, {
+    const descriptor = Object.getOwnPropertyDescriptor(source, key);
+    if (!descriptor) {
+      continue;
+    }
+
+    const proxyDescriptor = {
       configurable: descriptor.configurable,
       enumerable: descriptor.enumerable,
-      get: function() {
-        return source[name];
-      },
-      set: function(value) {
-        source[name] = value;
-      },
-    });
-  });
+      get: undefined,
+      set: undefined,
+    };
+
+    if ('value' in descriptor || descriptor.get !== undefined) {
+      proxyDescriptor.get = function() {
+        return source[key];
+      };
+    }
+
+    if (descriptor.writable || descriptor.set !== undefined) {
+      proxyDescriptor.set = function(value) {
+        source[key] = value;
+      };
+    }
+
+    Object.defineProperty(target, key, proxyDescriptor);
+  }
+}
+
+function isObject(value) {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function';
 }
 
 module.exports = autoproxy;
